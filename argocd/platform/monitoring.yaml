@@ -1,0 +1,47 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: monitoring
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  project: default
+  source:
+    repoURL: https://prometheus-community.github.io/helm-charts
+    chart: kube-prometheus-stack
+    targetRevision: "87.*"   # 穩定後建議 pin 成確切版本，例如 87.14.0
+    helm:
+      releaseName: kube-prometheus-stack
+      valuesObject:
+        prometheus:
+          prometheusSpec:
+            # 讓 Prometheus 抓取所有 namespace 的 ServiceMonitor，不需額外 release label
+            serviceMonitorSelectorNilUsesHelmValues: false
+            podMonitorSelectorNilUsesHelmValues: false
+            retention: 3d
+            resources:
+              requests: { cpu: 100m, memory: 512Mi }
+        grafana:
+          adminPassword: change-me   # 練習用；正式請改用 existingSecret
+          sidecar:
+            dashboards:
+              enabled: true
+              searchNamespace: ALL   # 載入其他 namespace 的 dashboard ConfigMap
+        alertmanager:
+          enabled: false
+        # EKS / Docker Desktop 都無法直接抓 control plane 元件，關掉避免一直出現 target down
+        kubeEtcd: { enabled: false }
+        kubeControllerManager: { enabled: false }
+        kubeScheduler: { enabled: false }
+        kubeProxy: { enabled: false }
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true   # CRD 太大，必須用 server-side apply

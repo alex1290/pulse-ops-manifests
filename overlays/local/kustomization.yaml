@@ -1,0 +1,25 @@
+# Docker Desktop 內建 Kubernetes 用
+# 先 docker build -f docker/Dockerfile -t pulse-api:local ./app
+# tag 不是 latest，預設 imagePullPolicy=IfNotPresent，會直接使用本機 image 不去 pull
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: pulse-local
+
+resources:
+  - namespace.yaml
+  - ../../base
+
+images:
+  - name: pulse-api
+    newName: pulse-api
+    newTag: local
+
+patches:
+  - target:
+      kind: Deployment
+      name: pulse-api
+    patch: |-
+      - op: replace
+        path: /spec/replicas
+        value: 1

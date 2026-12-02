@@ -1,0 +1,19 @@
+# App of Apps：只要 kubectl apply 這一個檔案，ArgoCD 就會建立 monitoring 與 pulse-api-local
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: root-local
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/alex1290/pulse-ops-manifests.git
+    targetRevision: main
+    path: argocd/envs/local
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

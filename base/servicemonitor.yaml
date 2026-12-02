@@ -1,0 +1,15 @@
+# 需要先安裝 kube-prometheus-stack（提供 ServiceMonitor CRD）
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: pulse-api
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: pulse-api
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 15s

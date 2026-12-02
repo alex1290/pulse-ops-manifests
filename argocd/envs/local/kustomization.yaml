@@ -1,0 +1,18 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../platform
+  - pulse-api.yaml
+
+patches:
+  # Docker Desktop 的 VM 不支援 node-exporter 掛載 host root（mount propagation），
+  # 關掉 hostRootFsMount 避免 node-exporter 一直 CrashLoopBackOff
+  - target:
+      kind: Application
+      name: monitoring
+    patch: |-
+      - op: add
+        path: /spec/source/helm/valuesObject/prometheus-node-exporter
+        value:
+          hostRootFsMount:
+            enabled: false

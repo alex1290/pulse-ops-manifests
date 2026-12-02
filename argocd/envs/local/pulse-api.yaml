@@ -1,0 +1,24 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: pulse-api-local
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/alex1290/pulse-ops-manifests.git
+    targetRevision: main
+    path: overlays/local
+  destination:
+    server: https://kubernetes.default.svc
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    retry:
+      # 第一次部署時 monitoring 的 CRD 可能還沒好，自動重試
+      limit: 10
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 3m
