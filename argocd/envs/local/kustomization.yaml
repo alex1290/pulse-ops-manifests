@@ -16,3 +16,12 @@ patches:
         value:
           hostRootFsMount:
             enabled: false
+  # Docker Desktop 的 kubelet 用自簽憑證，metrics-server 預設會驗證失敗而抓不到資料
+  - target:
+      kind: Application
+      name: metrics-server
+    patch: |-
+      - op: replace
+        path: /spec/source/helm/valuesObject/args
+        value:
+          - --kubelet-insecure-tls

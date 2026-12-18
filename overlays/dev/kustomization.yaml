@@ -13,11 +13,12 @@ images:
     newName: <YOUR_AWS_ACCOUNT_ID>.dkr.ecr.ap-northeast-1.amazonaws.com/pulse-api
     newTag: "initial"
 
+# 副本數由 HPA 管理；dev 環境至少保留 2 個
 patches:
   - target:
-      kind: Deployment
+      kind: HorizontalPodAutoscaler
       name: pulse-api
     patch: |-
       - op: replace
-        path: /spec/replicas
+        path: /spec/minReplicas
         value: 2

@@ -15,3 +15,4 @@ resources:
   - grafana-dashboard.yaml
   - prometheusrule.yaml
   - alertmanagerconfig.yaml
+  - hpa.yaml

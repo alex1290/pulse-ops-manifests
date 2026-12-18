@@ -15,11 +15,4 @@ images:
     newName: pulse-api
     newTag: local
 
-patches:
-  - target:
-      kind: Deployment
-      name: pulse-api
-    patch: |-
-      - op: replace
-        path: /spec/replicas
-        value: 1
+# 副本數由 base/hpa.yaml 的 HPA 管理（minReplicas: 1）
