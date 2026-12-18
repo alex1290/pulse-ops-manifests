@@ -1,0 +1,23 @@
+# 這個 namespace 的告警要通知到哪裡（由 prometheus-operator 合併進 Alertmanager 設定）
+# operator 會自動加上 namespace="<所在 namespace>" 的條件，所以只會收到自己 namespace 的告警
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: AlertmanagerConfig
+metadata:
+  name: pulse-api
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  route:
+    receiver: discord
+    groupBy: [alertname, namespace]
+    groupWait: 30s          # 第一次通知前先等 30 秒，把同一批告警合併成一則
+    groupInterval: 5m
+    repeatInterval: 4h      # 告警持續沒解決時，多久再提醒一次
+  receivers:
+    - name: discord
+      discordConfigs:
+        # webhook 網址是機密，不放 Git：引用同 namespace 裡手動建立的 Secret
+        - apiURL:
+            name: alertmanager-discord
+            key: webhook-url
+          sendResolved: true  # 告警解除時也通知

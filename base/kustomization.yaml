@@ -14,3 +14,4 @@ resources:
   - servicemonitor.yaml
   - grafana-dashboard.yaml
   - prometheusrule.yaml
+  - alertmanagerconfig.yaml
