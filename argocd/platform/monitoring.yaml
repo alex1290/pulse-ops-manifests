@@ -16,6 +16,8 @@ spec:
       valuesObject:
         prometheus:
           prometheusSpec:
+            # 對外網址：通知裡的連結會用它。本機靠 port-forward 連線，所以填 localhost
+            externalUrl: http://localhost:9090
             # 讓 Prometheus 抓取所有 namespace 的 ServiceMonitor，不需額外 release label
             serviceMonitorSelectorNilUsesHelmValues: false
             podMonitorSelectorNilUsesHelmValues: false
@@ -44,6 +46,7 @@ spec:
             receivers:
               - name: "null"
           alertmanagerSpec:
+            externalUrl: http://localhost:9093   # 同上，Alertmanager 的對外網址
             resources:
               requests: { cpu: 10m, memory: 32Mi }
         # EKS / Docker Desktop 都無法直接抓 control plane 元件，關掉避免一直出現 target down
