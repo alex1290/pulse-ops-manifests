@@ -13,3 +13,4 @@ resources:
   - ingress.yaml
   - servicemonitor.yaml
   - grafana-dashboard.yaml
+  - prometheusrule.yaml

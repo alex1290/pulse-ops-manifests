@@ -19,6 +19,8 @@ spec:
             # 讓 Prometheus 抓取所有 namespace 的 ServiceMonitor，不需額外 release label
             serviceMonitorSelectorNilUsesHelmValues: false
             podMonitorSelectorNilUsesHelmValues: false
+            # 同理：載入所有 namespace 的 PrometheusRule，不需額外 release label
+            ruleSelectorNilUsesHelmValues: false
             retention: 3d
             resources:
               requests: { cpu: 100m, memory: 512Mi }
@@ -29,7 +31,10 @@ spec:
               enabled: true
               searchNamespace: ALL   # 載入其他 namespace 的 dashboard ConfigMap
         alertmanager:
-          enabled: false
+          enabled: true
+          alertmanagerSpec:
+            resources:
+              requests: { cpu: 10m, memory: 32Mi }
         # EKS / Docker Desktop 都無法直接抓 control plane 元件，關掉避免一直出現 target down
         kubeEtcd: { enabled: false }
         kubeControllerManager: { enabled: false }

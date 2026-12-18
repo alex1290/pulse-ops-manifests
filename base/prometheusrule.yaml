@@ -1,0 +1,32 @@
+# 告警規則：Prometheus 會依照這裡的 PromQL 定期檢查，條件成立就送到 Alertmanager
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: pulse-api
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  groups:
+    - name: pulse-api
+      rules:
+        # 實驗用：用 /api/slow 製造慢請求就能觸發
+        - alert: PulseApiHighLatency
+          expr: |
+            histogram_quantile(0.95,
+              sum by (namespace, le) (rate(http_request_duration_seconds_bucket{service="pulse-api"}[2m]))
+            ) > 0.5
+          for: 1m
+          labels:
+            severity: warning
+          annotations:
+            summary: "pulse-api p95 延遲超過 500ms（{{ $labels.namespace }}）"
+            description: "目前 p95 = {{ $value | humanizeDuration }}"
+
+        # 實驗用：把 memory limit 調太低造成 OOMKilled 就能觸發
+        - alert: PulseApiFrequentRestarts
+          expr: increase(kube_pod_container_status_restarts_total{container="pulse-api"}[10m]) > 2
+          labels:
+            severity: critical
+          annotations:
+            summary: "{{ $labels.pod }} 在 10 分鐘內重啟超過 2 次"
+            description: "用 kubectl describe pod 看 Last State，常見原因是 OOMKilled 或 probe 失敗"
