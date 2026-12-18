@@ -32,7 +32,26 @@ spec:
               searchNamespace: ALL   # 載入其他 namespace 的 dashboard ConfigMap
         alertmanager:
           enabled: true
+          config:
+            route:
+              receiver: "null"                 # 預設丟掉（內建告警在 Docker Desktop 上很吵）
+              group_by: [alertname, namespace]
+              group_wait: 30s                  # 第一次通知前先等 30 秒，把同一批告警合併成一則
+              group_interval: 5m
+              repeat_interval: 4h              # 告警持續沒解決時，多久再提醒一次
+              routes:
+                - receiver: discord            # 只有 pulse-* namespace 的告警送到 Discord
+                  matchers: ['namespace =~ "pulse-.*"']
+            receivers:
+              - name: "null"
+              - name: discord
+                discord_configs:
+                  # webhook 網址是機密，不放 Git；從手動建立的 Secret 掛載進來的檔案讀取
+                  - webhook_url_file: /etc/alertmanager/secrets/alertmanager-discord/webhook-url
+                    send_resolved: true        # 告警解除時也通知
           alertmanagerSpec:
+            secrets:
+              - alertmanager-discord           # 掛到 /etc/alertmanager/secrets/alertmanager-discord/
             resources:
               requests: { cpu: 10m, memory: 32Mi }
         # EKS / Docker Desktop 都無法直接抓 control plane 元件，關掉避免一直出現 target down
