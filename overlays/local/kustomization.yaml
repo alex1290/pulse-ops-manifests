@@ -9,6 +9,7 @@ namespace: pulse-local
 resources:
   - namespace.yaml
   - ../../base
+  - sealedsecret-alertmanager-discord.yaml   # 加密後的 Discord webhook，由 sealed-secrets controller 解密
 
 images:
   - name: pulse-api
