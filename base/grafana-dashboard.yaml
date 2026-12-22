@@ -179,7 +179,7 @@ data:
           "targets": [
             {
               "refId": "A",
-              "expr": "sum(rate(container_cpu_usage_seconds_total{namespace=\"$namespace\", container=\"pulse-api\"}[5m])) by (pod)",
+              "expr": "max by (pod) (rate(container_cpu_usage_seconds_total{namespace=\"$namespace\", pod=~\"pulse-api-.*\"}[5m]))",
               "legendFormat": "{{pod}}"
             }
           ]
@@ -207,7 +207,7 @@ data:
           "targets": [
             {
               "refId": "A",
-              "expr": "sum(container_memory_working_set_bytes{namespace=\"$namespace\", container=\"pulse-api\"}) by (pod)",
+              "expr": "max by (pod) (container_memory_working_set_bytes{namespace=\"$namespace\", pod=~\"pulse-api-.*\"})",
               "legendFormat": "{{pod}}"
             }
           ]
