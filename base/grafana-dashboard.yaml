@@ -277,6 +277,34 @@ data:
               "legendFormat": "p99"
             }
           ]
+        },
+        {
+          "id": 9,
+          "title": "Hello requests by kind",
+          "type": "timeseries",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 20,
+            "w": 12,
+            "h": 8
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "reqps"
+            },
+            "overrides": []
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "sum(rate(pulse_hello_requests_total{namespace=\"$namespace\"}[1m])) by (kind)",
+              "legendFormat": "{{kind}}"
+            }
+          ]
         }
       ]
     }
