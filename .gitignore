@@ -1,1 +1,3 @@
 .DS_Store
+sealed-secrets-key-backup.yaml
+*key-backup*.yaml

@@ -29,10 +29,10 @@ spec:
           resources:
             requests:
               cpu: 50m
-              memory: 64Mi
+              memory: 16Mi
             limits:
               cpu: 250m
-              memory: 128Mi
+              memory: 20Mi   # 實驗用：Node.js 啟動就要 40~50MB，20Mi 會一直 OOMKilled → 觸發 critical 告警
           startupProbe:
             httpGet:
               path: /health
