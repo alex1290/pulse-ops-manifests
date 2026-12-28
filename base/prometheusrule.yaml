@@ -31,19 +31,22 @@ spec:
             summary: "{{ $labels.pod }} 在 10 分鐘內重啟超過 2 次"
             description: "用 kubectl describe pod 看 Last State，常見原因是 OOMKilled 或 probe 失敗"
 
-        # 預測性告警：照最近 5 分鐘的成長速度，30 分鐘內會超過 memory limit 就先通知
+        # 預測性告警：照最近 5 分鐘的成長速度，30 分鐘內會碰到 memory limit 就先通知
+        # - 算式：(limit - 目前用量) / 每秒成長量 = 距離 OOM 的秒數，所以 $value 就是剩餘時間
         # - limit 從 kube-state-metrics 讀，改 deployment.yaml 時不用跟著改這裡
         # - 用 pod 而不是 container label 篩選，因為 Docker Desktop 的 cAdvisor 只有 Pod 層資料
         # - 用量要先超過 limit 的 50%，避免 Pod 剛啟動時的正常成長造成誤報
         - alert: PulseApiMemoryWillExceedLimit
           expr: |
             (
-              max by (namespace, pod) (
-                predict_linear(container_memory_working_set_bytes{pod=~"pulse-api-.*"}[5m], 30 * 60)
+              (
+                sum by (namespace, pod) (kube_pod_container_resource_limits{container="pulse-api", resource="memory"})
+                - on (namespace, pod)
+                max by (namespace, pod) (container_memory_working_set_bytes{pod=~"pulse-api-.*"})
               )
-              > on (namespace, pod)
-              sum by (namespace, pod) (kube_pod_container_resource_limits{container="pulse-api", resource="memory"})
-            )
+              / on (namespace, pod)
+              (max by (namespace, pod) (deriv(container_memory_working_set_bytes{pod=~"pulse-api-.*"}[5m])) > 0)
+            ) < 30 * 60
             and on (namespace, pod)
             (
               max by (namespace, pod) (container_memory_working_set_bytes{pod=~"pulse-api-.*"})
@@ -54,5 +57,5 @@ spec:
           labels:
             severity: warning
           annotations:
-            summary: "{{ $labels.pod }} 預計 30 分鐘內會 OOM"
-            description: "照目前的成長速度，30 分鐘後記憶體會到 {{ $value | humanize1024 }}B，超過 limit。請檢查是否有記憶體洩漏"
+            summary: "{{ $labels.pod }} 約 {{ $value | humanizeDuration }} 後會 OOM"
+            description: "記憶體持續成長，可能是洩漏。先看 Grafana 的 Memory 圖確認，必要時用 kubectl rollout restart 爭取時間"
