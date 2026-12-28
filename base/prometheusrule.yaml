@@ -60,3 +60,21 @@ spec:
           annotations:
             summary: "{{ $labels.pod }} 約 {{ $value | humanizeDuration }} 後會 OOM"
             description: "記憶體持續成長，可能是洩漏。先看 Grafana 的 Memory 圖確認，必要時用 kubectl rollout restart 爭取時間"
+
+        # 事後告警：有程序因為記憶體不足被殺，包含「只殺掉一個程序、容器沒重啟」的情況
+        # 那種情況 K8s 沒有任何紀錄，只有 node 的 OOM 計數會增加
+        # node 的計數不分 Pod，所以再加上「這個 Pod 5 分鐘內用量超過 limit 的 85%」來對應
+        - alert: PulseApiProcessOOMKilled
+          expr: |
+            (
+              max by (namespace, pod) (max_over_time(container_memory_working_set_bytes{pod=~"pulse-api-.*"}[5m]))
+              > on (namespace, pod)
+              0.85 * sum by (namespace, pod) (kube_pod_container_resource_limits{container="pulse-api", resource="memory"})
+            )
+            and on ()
+            (increase(node_vmstat_oom_kill[5m]) > 0)
+          labels:
+            severity: critical
+          annotations:
+            summary: "{{ $labels.pod }} 有程序因為記憶體不足被殺掉"
+            description: "Pod 可能看起來一切正常。用 kubectl exec 看 /sys/fs/cgroup/memory.events 的 oom_kill 確認"
