@@ -4,6 +4,7 @@ metadata:
   name: pulse-api
 spec:
   revisionHistoryLimit: 5
+  minReadySeconds: 30   # 新 Pod 要持續 Ready 30 秒才算成功，之後才會收掉舊 Pod；擋掉「啟動後很快就壞」的版本
   strategy:
     type: RollingUpdate
     rollingUpdate:
