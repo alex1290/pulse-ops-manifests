@@ -1,0 +1,10 @@
+# 告警自動分析服務。程式在 pulse-ops/analyzer
+# 獨立一個目錄、不放進 base：base 會幫所有資源加上 pulse-api 的 selector label，
+# 放進去的話 pulse-api 的 Service 會把流量也送到這裡
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - rbac.yaml
+  - deployment.yaml
+  - service.yaml

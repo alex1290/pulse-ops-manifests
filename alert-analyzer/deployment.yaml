@@ -1,0 +1,64 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: alert-analyzer
+  labels: &labels
+    app.kubernetes.io/name: alert-analyzer
+    app.kubernetes.io/part-of: pulse-ops
+spec:
+  replicas: 1   # 去重紀錄存在記憶體裡，開多個會重複發送
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: alert-analyzer
+  template:
+    metadata:
+      labels: *labels
+    spec:
+      serviceAccountName: alert-analyzer
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+      containers:
+        - name: alert-analyzer
+          image: alert-analyzer:local
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: PROMETHEUS_URL
+              value: http://kube-prometheus-stack-prometheus.monitoring:9090
+            # 讓 Node.js 信任 K8s API Server 的憑證
+            - name: NODE_EXTRA_CA_CERTS
+              value: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+          volumeMounts:
+            - name: discord
+              mountPath: /etc/discord
+              readOnly: true
+          resources:
+            requests:
+              cpu: 10m
+              memory: 48Mi
+            limits:
+              cpu: 200m
+              memory: 128Mi
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            timeoutSeconds: 3
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            timeoutSeconds: 3
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+      volumes:
+        # 沿用 Sealed Secrets 產生的 webhook；用檔案掛載，更新後不用重啟
+        - name: discord
+          secret:
+            secretName: alertmanager-discord

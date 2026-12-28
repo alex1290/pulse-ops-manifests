@@ -10,6 +10,7 @@ resources:
   - namespace.yaml
   - ../../base
   - sealedsecret-alertmanager-discord.yaml   # 加密後的 Discord webhook，由 sealed-secrets controller 解密
+  - ../../alert-analyzer   # 告警自動分析
 
 images:
   - name: pulse-api
@@ -17,3 +18,15 @@ images:
     newTag: local
 
 # 副本數由 base/hpa.yaml 的 HPA 管理（minReplicas: 1）
+
+patches:
+  # 告警除了發 Discord，也送一份給 alert-analyzer。兩邊各自獨立，分析服務掛了不影響原本的通知
+  - target:
+      kind: AlertmanagerConfig
+      name: pulse-api
+    patch: |-
+      - op: add
+        path: /spec/receivers/0/webhookConfigs
+        value:
+          - url: http://alert-analyzer.pulse-local/alerts
+            sendResolved: false

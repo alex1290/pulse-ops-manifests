@@ -54,6 +54,7 @@ spec:
               0.5 * sum by (namespace, pod) (kube_pod_container_resource_limits{container="pulse-api", resource="memory"})
             )
           for: 6m   # 比上面的 [5m] 長：記憶體只跳升一次就持平時，趨勢會在 5 分鐘內消失，不會誤報
+          keep_firing_for: 10m   # 接近上限時系統會回收一點記憶體，趨勢會短暫中斷；多維持 10 分鐘，避免 OOM 前就先解除
           labels:
             severity: warning
           annotations:
